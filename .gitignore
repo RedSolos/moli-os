@@ -1,5 +1,6 @@
 /target
 /data
+/data-debug
 web/node_modules
 web/dist
 *.bak-*

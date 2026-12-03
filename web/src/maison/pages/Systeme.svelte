@@ -195,7 +195,10 @@
 
   <TuyaCloudKeys />
 
-  <a class="somfy-entry" href="#/somfy"><Icon name="shutter" size={24} /><span><strong>{t('systeme.somfy.page_title')}</strong><br />{t('systeme.somfy.entry')}</span><Icon name="chevron-right" size={20} /></a>
+  <!-- The TaHoma page reads the Overkiz instances: without one, it would only show an empty shell. -->
+  {#if hub.drivers.some((d) => d.integration === 'overkiz')}
+    <a class="somfy-entry" href="#/somfy"><Icon name="shutter" size={24} /><span><strong>{t('systeme.somfy.page_title')}</strong><br />{t('systeme.somfy.entry')}</span><Icon name="chevron-right" size={20} /></a>
+  {/if}
 
   <!-- Only where a host script measures Moli against a Home Assistant. -->
   {#if sys && last?.ha}

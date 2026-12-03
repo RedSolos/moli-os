@@ -522,6 +522,7 @@ dossier dans les deux sens.
 | `meross-multiprise` | multiprises et prises doubles Meross MSS425, MSS620 | HTTP local signé (`meross`) | `all` 15 s | `key` | **non** (idem) |
 | `moonraker` | imprimante 3D Klipper + Moonraker | HTTP local, sans auth | `info` 1 h, `q` 15 s | aucun | oui (Snapmaker U1) ; remplacé depuis par le pilote natif `moonraker` (paquet `klipper`) |
 | `shelly-em-gen1` | compteur Shelly EM 1re génération (SHEM), 2 pinces | HTTP local, sans auth | `status` 10 s | aucun | oui, en lecture (firmware v1.14.0) |
+| `fronius` | onduleur Fronius, carte Datamanager (Solar API v1) | HTTP local, sans auth | `flow` 10 s, `inverter` 1 min, `logger` 1 h | aucun | oui, en lecture, de nuit seulement (Datamanager 2.4E, logiciel 3.34.1-5) |
 | `open-meteo` | météo du moment et du jour | HTTPS `api.open-meteo.com`, vars `lat`, `lon` | `w` 15 min | aucun | oui (sans fixture) |
 | `open-meteo-air` | qualité de l'air et UV (modèles CAMS) | HTTPS `air-quality-api.open-meteo.com`, vars `lat`, `lon` | `a` 30 min | aucun | oui (sans fixture) |
 | `tempo` | couleur EDF Tempo du jour et du lendemain | HTTPS `www.api-couleur-tempo.fr` | `today` 1 h, `tomorrow` 30 min | aucun | oui (sans fixture) |
@@ -625,6 +626,18 @@ fixtures sont construites, pas capturées.
 - Les compteurs ne tournent que si le Shelly a l'heure (SNTP joignable) et peuvent repartir de
   zéro après un redémarrage : dans `[energy]`, garder `reset = "auto"` (par défaut).
 - Sans mot de passe sur l'appareil (l'authentification HTTP de base n'est pas prise en charge).
+
+#### `fronius`
+
+- La Solar API v1 du Datamanager : HTTP local, sans authentification, sans aucune écriture.
+  Identité : l'identifiant du Datamanager (`GetLoggerInfo`, `UniqueID`).
+- Points : `power` (W, celle de l'onduleur n° 1 : 0 la nuit, quand `Site.P_PV` devient
+  `null`), `energy`, `energy_today`, `energy_year` (kWh, depuis les Wh de l'onduleur),
+  `status` (codes de la Solar API : `démarrage` de 0 à 6, `en marche` 7, `veille`, `mise à
+  jour`, `erreur`, et `inactif`, `prêt`, `sommeil` des GEN24), `error_code` (tel quel ; 307 la
+  nuit est normal).
+- `energy` est un compteur `solar` de `[energy]`, `power` sa puissance. Un seul onduleur ; ni
+  réseau, ni conso de la maison, ni batterie (Fronius Smart Meter et batteries jamais vus).
 
 #### `open-meteo`
 

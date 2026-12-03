@@ -1,0 +1,24 @@
+{
+   "Body" : {
+      "Data" : {
+         "1" : {
+            "CustomName" : "&#79;&#110;&#100;&#117;&#108;&#101;&#117;&#114;",
+            "DT" : 80,
+            "ErrorCode" : 307,
+            "PVPower" : 220,
+            "Show" : 1,
+            "StatusCode" : 3,
+            "UniqueID" : "100001"
+         }
+      }
+   },
+   "Head" : {
+      "RequestArguments" : {},
+      "Status" : {
+         "Code" : 0,
+         "Reason" : "",
+         "UserMessage" : ""
+      },
+      "Timestamp" : "2026-12-02T23:14:15+01:00"
+   }
+}

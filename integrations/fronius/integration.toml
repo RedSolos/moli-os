@@ -1,0 +1,34 @@
+[integration]
+id = "fronius"
+name = "Onduleur Fronius (Datamanager, Solar API)"
+brands = ["Fronius"]
+models = ["Datamanager", "Symo", "Primo", "Galvo", "Symo GEN24"]
+transport = "http"
+driver = "profile"
+
+[discovery]
+# No discovery: the instance gives the Datamanager's address.
+mdns = []
+ssdp = []
+ports = [80]
+
+[needs]
+secrets = []
+vars = []
+options = ["host"]
+
+[origin]
+reused = "documentation publique de la Fronius Solar API v1 (points d'accès et codes d'état), recoupée avec l'intégration fronius de Home Assistant : aucun code copié"
+author = "agent"
+
+[[fixture]]
+file = "fixtures/powerflow.json"
+request = "flow"
+
+[[fixture]]
+file = "fixtures/inverterinfo.json"
+request = "inverter"
+
+[[fixture]]
+file = "fixtures/loggerinfo.json"
+request = "logger"

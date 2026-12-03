@@ -1,0 +1,29 @@
+{
+   "Body" : {
+      "LoggerInfo" : {
+         "CO2Factor" : 0.52999997138977051,
+         "CO2Unit" : "kg",
+         "CashCurrency" : "EUR",
+         "CashFactor" : 0.11999999731779099,
+         "DefaultLanguage" : "en",
+         "DeliveryFactor" : 0.25,
+         "HWVersion" : "2.4E",
+         "PlatformID" : "wilma",
+         "ProductID" : "fronius-datamanager-card",
+         "SWVersion" : "3.34.1-5",
+         "TimezoneLocation" : "Paris",
+         "TimezoneName" : "CET",
+         "UTCOffset" : 3600,
+         "UniqueID" : "240.123456"
+      }
+   },
+   "Head" : {
+      "RequestArguments" : {},
+      "Status" : {
+         "Code" : 0,
+         "Reason" : "",
+         "UserMessage" : ""
+      },
+      "Timestamp" : "2026-12-02T23:14:15+01:00"
+   }
+}

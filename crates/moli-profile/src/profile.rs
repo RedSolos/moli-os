@@ -1417,6 +1417,7 @@ pub const BUILTIN: &[(&str, &str)] = catalogue![
     "meross-multiprise",
     "moonraker",
     "shelly-em-gen1",
+    "fronius",
 ];
 
 #[cfg(test)]
@@ -1980,6 +1981,57 @@ refresh = "control"
         assert_eq!(get("signal"), Some(Value::Float(-67.0)));
         // Read only: neither the relay nor a reboot.
         assert!(c.writes.is_empty());
+    }
+
+    #[test]
+    fn fronius_answers_decode_by_night_and_by_day() {
+        let c = compile("fronius");
+        let answer = |bytes: &[u8]| Answer::parse(Format::Json, bytes).unwrap();
+        // Captured from a real Datamanager at night (identifiers replaced).
+        let flow = answer(include_bytes!(
+            "../../../integrations/fronius/fixtures/powerflow.json"
+        ));
+        let inverter = answer(include_bytes!(
+            "../../../integrations/fronius/fixtures/inverterinfo.json"
+        ));
+        let logger = answer(include_bytes!(
+            "../../../integrations/fronius/fixtures/loggerinfo.json"
+        ));
+        let get = |key: &str, a: &Answer| {
+            c.points
+                .iter()
+                .find(|p| &*p.spec.key == key)
+                .unwrap()
+                .read(a)
+        };
+        // The inverter's own power: 0 at night, where `Site.P_PV` is null.
+        assert_eq!(get("power", &flow), Some(Value::Float(0.0)));
+        // Wh on the wire, kWh for `[energy]`.
+        assert_eq!(get("energy", &flow), Some(Value::Float(27816.602)));
+        assert_eq!(get("energy_year", &flow), Some(Value::Float(3285.157)));
+        assert_eq!(get("energy_today", &flow), Some(Value::Float(0.0)));
+        assert_eq!(
+            get("status", &inverter),
+            Some(Value::Text("démarrage".into()))
+        );
+        assert_eq!(get("error_code", &inverter), Some(Value::Float(307.0)));
+        // The Datamanager's id, kept in a JSON object keyed "1" for the inverter.
+        assert_eq!(
+            logger.text(&["Body".into(), "LoggerInfo".into(), "UniqueID".into()]),
+            Some("240.123456".into())
+        );
+        // By day (shape of the same answer, values made up).
+        let day = answer(
+            br#"{"Body":{"Data":{"Inverters":{"1":{"P":2431.5,"E_Total":27820000}},
+                "Site":{"P_PV":2431.5,"E_Total":27820000}}}}"#,
+        );
+        assert_eq!(get("power", &day), Some(Value::Float(2432.0)));
+        let running = answer(br#"{"Body":{"Data":{"1":{"StatusCode":7}}}}"#);
+        assert_eq!(
+            get("status", &running),
+            Some(Value::Text("en marche".into()))
+        );
+        assert!(c.writes.is_empty(), "the Solar API has no writes");
     }
 
     #[test]

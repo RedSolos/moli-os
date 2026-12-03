@@ -1,0 +1,89 @@
+# Onduleur Fronius par sa carte Datamanager (ou un Fronius Datamanager Box, un Symo GEN24) :
+# la « Solar API » v1, HTTP local, sans authentification, en lecture seule par conception
+# (l'API n'a aucune écriture). Trois réponses :
+# - `flow` (`GetPowerFlowRealtimeData`) : la puissance et les compteurs, toutes les 10 s ;
+# - `inverter` (`GetInverterInfo`) : l'état et le code d'erreur de l'onduleur 1 ;
+# - `logger` (`GetLoggerInfo`) : l'identifiant du Datamanager, qui identifie l'appareil.
+# Un seul onduleur lu (le n° 1, le cas de presque toutes les maisons). La puissance est celle
+# de l'onduleur (`Inverters.1.P`, 0 la nuit) plutôt que `Site.P_PV`, qui devient `null` dès
+# que l'onduleur dort. Ni le réseau ni la maison (`P_Grid`, `P_Load`) : ils n'existent qu'avec
+# un Fronius Smart Meter ; le compteur du fournisseur (P1, Linky) les donne déjà.
+
+[profile]
+id = "fronius"
+name = "Onduleur Fronius"
+manufacturer = "Fronius"
+model = "Datamanager (Solar API v1)"
+identity = "logger.Body.LoggerInfo.UniqueID"
+
+[[request]]
+id = "flow"
+path = "/solar_api/v1/GetPowerFlowRealtimeData.fcgi"
+format = "json"
+every = "10s"
+
+[[request]]
+id = "inverter"
+path = "/solar_api/v1/GetInverterInfo.cgi"
+format = "json"
+every = "1m"
+
+[[request]]
+id = "logger"
+path = "/solar_api/v1/GetLoggerInfo.cgi"
+format = "json"
+every = "1h"
+
+[[point]]
+key = "power"
+label = "Production"
+from = "flow.Body.Data.Inverters.1.P"
+kind = "numeric"
+unit = "W"
+round = 0
+
+# Compteurs tenus par l'onduleur, en Wh sur le fil, en kWh pour `[energy]` (rôle `solar`).
+[[point]]
+key = "energy"
+label = "Production totale"
+from = "flow.Body.Data.Site.E_Total"
+kind = "numeric"
+unit = "kWh"
+scale = 0.001
+round = 3
+
+[[point]]
+key = "energy_today"
+label = "Production du jour"
+from = "flow.Body.Data.Site.E_Day"
+kind = "numeric"
+unit = "kWh"
+scale = 0.001
+round = 3
+
+[[point]]
+key = "energy_year"
+label = "Production de l'année"
+from = "flow.Body.Data.Site.E_Year"
+kind = "numeric"
+unit = "kWh"
+scale = 0.001
+round = 3
+
+# Codes d'état de la Solar API (0 à 6 : démarrage ; 11 à 13 : onduleurs GEN24).
+[[point]]
+key = "status"
+label = "État"
+from = "inverter.Body.Data.1.StatusCode"
+kind = "enum"
+values = ["démarrage", "en marche", "veille", "mise à jour", "erreur", "inactif", "prêt", "sommeil"]
+map = { "0" = "démarrage", "1" = "démarrage", "2" = "démarrage", "3" = "démarrage", "4" = "démarrage", "5" = "démarrage", "6" = "démarrage", "7" = "en marche", "8" = "veille", "9" = "mise à jour", "10" = "erreur", "11" = "inactif", "12" = "prêt", "13" = "sommeil" }
+
+# Le code tel que l'onduleur le donne (307, « tension DC trop basse », est normal la nuit).
+[[point]]
+key = "error_code"
+label = "Code d'erreur"
+from = "inverter.Body.Data.1.ErrorCode"
+kind = "numeric"
+semantic = "other"
+round = 0

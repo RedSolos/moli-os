@@ -1,0 +1,48 @@
+# Moli OS en debug, depuis les sources : rien à installer hors de Docker.
+#   docker compose -f compose.debug.yaml up            # premier build long, puis incrémental
+#   docker compose -f compose.debug.yaml logs -f moli  # le code d'installation, au premier démarrage
+#   docker compose -f compose.debug.yaml restart moli  # recompile et relance après un changement Rust
+# Puis http://localhost:8790. Données à part, dans ./data-debug (jamais commitées).
+# Guide : docs/components/exploitation.md, « Environnement de debug ».
+services:
+  # Le tableau de bord, reconstruit à chaque modification de web/ ou locales/. En build debug,
+  # Moli lit web/dist sur le disque à chaque requête : recharger la page suffit.
+  web:
+    image: node:26-alpine
+    working_dir: /src/web
+    command: sh -c "npm ci --no-audit --no-fund && npm run build -- --watch"
+    volumes:
+      - .:/src
+      # Les modules de Linux, jamais mêlés à ceux de la machine hôte.
+      - moli-debug-node:/src/web/node_modules
+
+  moli:
+    image: moli-os-dev
+    build:
+      context: docker
+      dockerfile: dev.Dockerfile
+    working_dir: /src
+    command: sh -c "mkdir -p web/dist && cargo run --locked -p moli-os -- serve"
+    environment:
+      MOLI_CONFIG: /data/moli.toml
+      RUST_LOG: ${RUST_LOG:-info,rumqttc=warn,rmcp=warn}
+      RUST_BACKTRACE: "1"
+    ports:
+      # Docker Desktop (macOS, Windows) n'a pas le réseau de l'hôte : Moli joint les appareils
+      # du réseau de la maison par leur adresse, mais ne les découvre pas (mDNS, SSDP, ARP).
+      # Sur Linux, `network_mode: host` à la place de `ports` les découvre aussi.
+      - "8790:8790"
+    volumes:
+      - .:/src
+      - ./data-debug:/data
+      # Les mêmes caches que la vérification (scripts/check.sh) : un seul build des dépendances.
+      - moli-cargo:/usr/local/cargo/registry
+      - moli-target:/target
+
+volumes:
+  moli-debug-node:
+  # Nommés tels quels (sans le préfixe du projet compose) : ceux de `docker run … moli-os-dev`.
+  moli-cargo:
+    name: moli-cargo
+  moli-target:
+    name: moli-target
